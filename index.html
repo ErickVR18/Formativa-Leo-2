@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Endereço Inteligente - ViaCEP</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+      background-color: #f8f9fa;
+    }
+    h1 { text-align: center; color: #2c3e50; }
+    .form-group { margin-bottom: 18px; }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #ddd;
+      border-radius: 6px;
+      font-size: 16px;
+      box-sizing: border-box;
+      transition: border 0.3s;
+    }
+    input:focus {
+      border-color: #007bff;
+      outline: none;
+    }
+    /* Campo preenchido automaticamente tem fundo levemente cinza */
+    input.preenchido {
+      background-color: #e8f4fc !important;
+    }
+    button {
+      background-color: #007bff;
+      color: white;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover { background-color: #0056b3; }
+    .erro {
+      color: #d32f2f;
+      font-size: 14px;
+      margin-top: 8px;
+      display: none;
+    }
+    .cep-container {
+      display: flex;
+      gap: 10px;
+      align-items: end;
+    }
+    #uf {
+      width: 80px;
+      text-transform: uppercase;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Consulta de Endereço por CEP</h1>
+
+  <div class="form-group">
+    <label for="cep">CEP:</label>
+    <div class="cep-container">
+      <input type="text" id="cep" placeholder="00000-000" maxlength="9">
+      <button id="btnBuscar">Buscar CEP</button>
+    </div>
+    <p class="erro" id="msgErro"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="logradouro">Logradouro:</label>
+    <input type="text" id="logradouro" placeholder="Ex: Rua das Flores">
+  </div>
+
+  <div class="form-group">
+    <label for="bairro">Bairro:</label>
+    <input type="text" id="bairro">
+  </div>
+
+  <div class="form-group">
+    <label for="cidade">Cidade:</label>
+    <input type="text" id="cidade">
+  </div>
+
+  <div class="form-group">
+    <label for="uf">UF:</label>
+    <input type="text" id="uf">
+  </div>
+
+  <script>
+    // Máscara do CEP
+    document.getElementById('cep').addEventListener('input', function(e) {
+      let v = e.target.value.replace(/\D/g, '');
+      if (v.length > 5) v = v.replace(/^(\d{5})(\d)/, '$1-$2');
+      e.target.value = v;
+    });
+
+    async function buscarCEP() {
+      const cep = document.getElementById('cep').value.replace(/\D/g, '');
+      const msgErro = document.getElementById('msgErro');
+
+      msgErro.style.display = 'none';
+      msgErro.textContent = '';
+
+      if (cep.length !== 8) {
+        mostrarErro('Digite um CEP válido com 8 números.');
+        limparCampos();
+        return;
+      }
+
+      try {
+        const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        const dados = await response.json();
+
+        if (dados.erro) {
+          mostrarErro('CEP não encontrado!');
+          limparCampos();
+          return;
+        }
+
+        // Preenche os campos
+        const campos = ['logradouro', 'bairro', 'cidade', 'uf'];
+        campos.forEach(campo => {
+          const input = document.getElementById(campo);
+          const valor = dados[campo === 'cidade' ? 'localidade' : campo] || '';
+          input.value = valor;
+          input.classList.add('preenchido'); // fundo azul claro
+        });
+
+      } catch (erro) {
+        mostrarErro('Erro de conexão. Verifique sua internet.');
+        limparCampos();
+      }
+    }
+
+    function mostrarErro(texto) {
+      const msgErro = document.getElementById('msgErro');
+      msgErro.textContent = texto;
+      msgErro.style.display = 'block';
+    }
+
+    function limparCampos() {
+      ['logradouro', 'bairro', 'cidade', 'uf'].forEach(id => {
+        const el = document.getElementById(id);
+        el.value = '';
+        el.classList.remove('preenchido');
+      });
+    }
+
+    // Eventos
+    document.getElementById('cep').addEventListener('blur', buscarCEP);
+    document.getElementById('btnBuscar').addEventListener('click', buscarCEP);
+  </script>
+
+</body>
+</html># exerc-leo-2
